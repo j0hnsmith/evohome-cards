@@ -144,7 +144,7 @@ Reason for the `+1 minute` reapply:
 | `show_hvac_toggle` | No | `boolean` | `true` | Shows the `Turn on` / `Turn off` button |
 | `show_accent_bar` | No | `boolean` | `true` | Shows top accent bar color based on current temperature |
 | `temp_pills` | No | `boolean` | `false` | Uses tinted pill backgrounds for current/target temperatures |
-| `compact` | No | `boolean` | `false` | Starts in compact status-only view; expands on click |
+| `compact` | No | `boolean` | `false` | Starts in compact status-only view; click to expand, then click the header to collapse (unless editing or loading) |
 
 ## Hot Water Card Config Options
 

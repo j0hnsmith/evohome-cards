@@ -268,6 +268,56 @@ describe("evohome-zone-card", () => {
     expect(card.shadowRoot.innerHTML).toContain("23.0");
   });
 
+  it("collapses compact cards from the expanded header and can expand again", () => {
+    const card = createCard(makeState(), {
+      entity: "climate.living_room",
+      compact: true,
+    });
+
+    card.shadowRoot.getElementById("compact-expand").click();
+    expect(card.getCardSize()).toBe(4);
+
+    card.shadowRoot.querySelector(".room-name").click();
+    expect(card._expanded).toBe(false);
+    expect(card.shadowRoot.getElementById("compact-expand")).not.toBeNull();
+    expect(card.getCardSize()).toBe(2);
+
+    card.shadowRoot.getElementById("compact-expand").click();
+    card.shadowRoot.querySelector(".header").click();
+    expect(card.shadowRoot.getElementById("compact-expand")).not.toBeNull();
+  });
+
+  it("does not collapse cards when compact mode is disabled", () => {
+    const card = createCard(makeState());
+
+    card.shadowRoot.querySelector(".header").click();
+
+    expect(card.shadowRoot.getElementById("compact-expand")).toBeNull();
+    expect(card.getCardSize()).toBe(4);
+    expect(card._expanded).toBe(false);
+  });
+
+  it("keeps compact cards expanded while editing or loading", () => {
+    const card = createCard(makeState(), {
+      entity: "climate.living_room",
+      compact: true,
+    });
+    card.shadowRoot.getElementById("compact-expand").click();
+    card.shadowRoot.getElementById("temp-up").click();
+    card.shadowRoot.querySelector(".header").click();
+
+    expect(card._expanded).toBe(true);
+    expect(card._dirty).toBe(true);
+    expect(card._localTemp).toBe(21.5);
+    expect(card.getCardSize()).toBe(4);
+
+    card.shadowRoot.getElementById("apply-btn").click();
+    expect(card._loading).toBe(true);
+    card.shadowRoot.querySelector(".header").click();
+    expect(card._expanded).toBe(true);
+    expect(card.getCardSize()).toBe(4);
+  });
+
   it("wires key click interactions through rendered controls", () => {
     const card = createCard(makeState(), {
       entity: "climate.living_room",
@@ -284,6 +334,7 @@ describe("evohome-zone-card", () => {
     expect(hvacBtn).not.toBeNull();
     hvacBtn.click();
     expect(hvacSpy).toHaveBeenCalledTimes(1);
+    expect(card._expanded).toBe(true);
 
     const tempUp = card.shadowRoot.getElementById("temp-up");
     expect(tempUp).not.toBeNull();
