@@ -5,6 +5,7 @@
  * Config options:
  *   entity:           (required) climate entity
  *   name:             (optional) display name override
+ *   clear_override_entity: (optional) button entity to clear zone overrides
  *   show_hvac_toggle: (optional) default true
  *   show_accent_bar:  (optional) default true
  *   temp_pills:       (optional) default false - tinted background pills on temps
@@ -38,6 +39,8 @@ class EvohomeZoneCard extends HTMLElement {
     this._config = {
       entity: config.entity,
       name: config.name || null,
+      clear_override_entity:
+        config.clear_override_entity || "button.reset_" + config.entity.split(".")[1],
       show_hvac_toggle: config.show_hvac_toggle !== false,
       show_accent_bar: config.show_accent_bar !== false,
       temp_pills: config.temp_pills === true,
@@ -378,8 +381,8 @@ class EvohomeZoneCard extends HTMLElement {
     this._startLoading("FollowSchedule");
 
     this._hass
-      .callService("evohome", "clear_zone_override", {
-        entity_id: this._config.entity,
+      .callService("button", "press", {
+        entity_id: this._config.clear_override_entity,
       })
       .catch(function (err) {
         console.error("Evohome cancel override failed:", err);
