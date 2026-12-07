@@ -161,7 +161,7 @@ describe("evohome-zone-card", () => {
     });
   });
 
-  it("calls cancel override service", () => {
+  it("presses the default clear-override button entity", () => {
     const state = makeState({
       attributes: {
         ...makeState().attributes,
@@ -178,8 +178,34 @@ describe("evohome-zone-card", () => {
     const card = createCard(state);
     card._cancelOverride();
 
-    expect(card._hass.callService).toHaveBeenCalledWith("evohome", "clear_zone_override", {
-      entity_id: "climate.living_room",
+    expect(card._hass.callService).toHaveBeenCalledWith("button", "press", {
+      entity_id: "button.reset_living_room",
+    });
+  });
+
+  it("uses a configured clear-override button entity", () => {
+    const state = makeState({
+      attributes: {
+        ...makeState().attributes,
+        status: {
+          ...makeState().attributes.status,
+          setpoint_status: {
+            setpoint_mode: "PermanentOverride",
+            target_heat_temperature: 22,
+            until: null,
+          },
+        },
+      },
+    });
+    const card = createCard(state, {
+      entity: "climate.living_room",
+      clear_override_entity: "button.custom_zone_reset",
+    });
+
+    card._cancelOverride();
+
+    expect(card._hass.callService).toHaveBeenCalledWith("button", "press", {
+      entity_id: "button.custom_zone_reset",
     });
   });
 
@@ -268,6 +294,56 @@ describe("evohome-zone-card", () => {
     expect(card.shadowRoot.innerHTML).toContain("23.0");
   });
 
+  it("collapses compact cards from the expanded header and can expand again", () => {
+    const card = createCard(makeState(), {
+      entity: "climate.living_room",
+      compact: true,
+    });
+
+    card.shadowRoot.getElementById("compact-expand").click();
+    expect(card.getCardSize()).toBe(4);
+
+    card.shadowRoot.querySelector(".room-name").click();
+    expect(card._expanded).toBe(false);
+    expect(card.shadowRoot.getElementById("compact-expand")).not.toBeNull();
+    expect(card.getCardSize()).toBe(2);
+
+    card.shadowRoot.getElementById("compact-expand").click();
+    card.shadowRoot.querySelector(".header").click();
+    expect(card.shadowRoot.getElementById("compact-expand")).not.toBeNull();
+  });
+
+  it("does not collapse cards when compact mode is disabled", () => {
+    const card = createCard(makeState());
+
+    card.shadowRoot.querySelector(".header").click();
+
+    expect(card.shadowRoot.getElementById("compact-expand")).toBeNull();
+    expect(card.getCardSize()).toBe(4);
+    expect(card._expanded).toBe(false);
+  });
+
+  it("keeps compact cards expanded while editing or loading", () => {
+    const card = createCard(makeState(), {
+      entity: "climate.living_room",
+      compact: true,
+    });
+    card.shadowRoot.getElementById("compact-expand").click();
+    card.shadowRoot.getElementById("temp-up").click();
+    card.shadowRoot.querySelector(".header").click();
+
+    expect(card._expanded).toBe(true);
+    expect(card._dirty).toBe(true);
+    expect(card._localTemp).toBe(21.5);
+    expect(card.getCardSize()).toBe(4);
+
+    card.shadowRoot.getElementById("apply-btn").click();
+    expect(card._loading).toBe(true);
+    card.shadowRoot.querySelector(".header").click();
+    expect(card._expanded).toBe(true);
+    expect(card.getCardSize()).toBe(4);
+  });
+
   it("wires key click interactions through rendered controls", () => {
     const card = createCard(makeState(), {
       entity: "climate.living_room",
@@ -284,6 +360,7 @@ describe("evohome-zone-card", () => {
     expect(hvacBtn).not.toBeNull();
     hvacBtn.click();
     expect(hvacSpy).toHaveBeenCalledTimes(1);
+    expect(card._expanded).toBe(true);
 
     const tempUp = card.shadowRoot.getElementById("temp-up");
     expect(tempUp).not.toBeNull();
@@ -331,10 +408,12 @@ describe("evohome-zone-card", () => {
     expect(defaultCard._config.show_accent_bar).toBe(true);
     expect(defaultCard._config.temp_pills).toBe(false);
     expect(defaultCard._config.compact).toBe(false);
+    expect(defaultCard._config.clear_override_entity).toBe("button.reset_living_room");
 
     const overrideCard = document.createElement("evohome-zone-card");
     overrideCard.setConfig({
       entity: "climate.living_room",
+      clear_override_entity: "button.custom_zone_reset",
       show_hvac_toggle: false,
       show_accent_bar: false,
       temp_pills: true,
@@ -344,6 +423,7 @@ describe("evohome-zone-card", () => {
     expect(overrideCard._config.show_accent_bar).toBe(false);
     expect(overrideCard._config.temp_pills).toBe(true);
     expect(overrideCard._config.compact).toBe(true);
+    expect(overrideCard._config.clear_override_entity).toBe("button.custom_zone_reset");
   });
 
   it("renders not-found state and recovers when entity appears", () => {

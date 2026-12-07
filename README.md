@@ -102,6 +102,14 @@ type: custom:evohome-zone-card
 entity: climate.living_room
 ```
 
+The **Back to Schedule** action presses the Evohome integration's zone reset button, which returns the zone to its schedule. By default, the card expects that button entity to be `button.reset_living_room` for `climate.living_room`. If you renamed the button entity or its ID differs, set `clear_override_entity` to its actual entity ID:
+
+```yaml
+type: custom:evohome-zone-card
+entity: climate.living_room
+clear_override_entity: button.reset_living_room
+```
+
 ## Zone Card Full Config YAML
 
 ```yaml
@@ -141,10 +149,11 @@ Reason for the `+1 minute` reapply:
 |---|---|---|---|---|
 | `entity` | Yes | `string` | none | Evohome climate entity (for example `climate.living_room`) |
 | `name` | No | `string` | entity friendly name | Overrides displayed room name |
+| `clear_override_entity` | No | `string` | `button.reset_<zone_id>` | Evohome button entity used by **Back to Schedule** |
 | `show_hvac_toggle` | No | `boolean` | `true` | Shows the `Turn on` / `Turn off` button |
 | `show_accent_bar` | No | `boolean` | `true` | Shows top accent bar color based on current temperature |
 | `temp_pills` | No | `boolean` | `false` | Uses tinted pill backgrounds for current/target temperatures |
-| `compact` | No | `boolean` | `false` | Starts in compact status-only view; expands on click |
+| `compact` | No | `boolean` | `false` | Starts in compact status-only view; click to expand, then click the header to collapse (unless editing or loading) |
 
 ## Hot Water Card Config Options
 

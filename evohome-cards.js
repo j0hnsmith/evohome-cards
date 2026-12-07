@@ -5,6 +5,7 @@
  * Config options:
  *   entity:           (required) climate entity
  *   name:             (optional) display name override
+ *   clear_override_entity: (optional) button entity to clear zone overrides
  *   show_hvac_toggle: (optional) default true
  *   show_accent_bar:  (optional) default true
  *   temp_pills:       (optional) default false - tinted background pills on temps
@@ -38,6 +39,8 @@ class EvohomeZoneCard extends HTMLElement {
     this._config = {
       entity: config.entity,
       name: config.name || null,
+      clear_override_entity:
+        config.clear_override_entity || "button.reset_" + config.entity.split(".")[1],
       show_hvac_toggle: config.show_hvac_toggle !== false,
       show_accent_bar: config.show_accent_bar !== false,
       temp_pills: config.temp_pills === true,
@@ -378,8 +381,8 @@ class EvohomeZoneCard extends HTMLElement {
     this._startLoading("FollowSchedule");
 
     this._hass
-      .callService("evohome", "clear_zone_override", {
-        entity_id: this._config.entity,
+      .callService("button", "press", {
+        entity_id: this._config.clear_override_entity,
       })
       .catch(function (err) {
         console.error("Evohome cancel override failed:", err);
@@ -459,6 +462,7 @@ class EvohomeZoneCard extends HTMLElement {
       "",
       "/* Header */",
       ".header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }",
+      ".header.collapsible { cursor:pointer; }",
       ".header-left { display:flex; align-items:center; gap:10px; }",
       ".room-name { font-size:1.1em; font-weight:600; color:var(--primary-text); }",
       ".mode-badge { display:inline-block; font-size:0.65em; font-weight:600; padding:2px 8px; border-radius:10px; letter-spacing:0.02em; text-transform:uppercase; }",
@@ -824,6 +828,7 @@ class EvohomeZoneCard extends HTMLElement {
 
     // Assemble
     var friendlyName = this._escapeHtml(s.friendlyName);
+    var canCollapse = this._config.compact && this._expanded && !this._dirty && !this._loading;
     var html = [
       "<ha-card>",
       loadingHtml,
@@ -831,7 +836,7 @@ class EvohomeZoneCard extends HTMLElement {
       this._buildStyles(accentColor),
       "</style>",
       '<div class="card-content">',
-      '<div class="header">',
+      '<div class="header' + (canCollapse ? " collapsible" : "") + '">',
       '<div class="header-left">',
       '<span class="room-name">' + friendlyName + "</span>",
       badgeHtml,
@@ -866,6 +871,7 @@ class EvohomeZoneCard extends HTMLElement {
 
     // Bind events
     var self = this;
+    var collapseHeader = this.shadowRoot.querySelector(".header.collapsible");
     var tempUp = this.shadowRoot.getElementById("temp-up");
     var tempDown = this.shadowRoot.getElementById("temp-down");
     var applyBtn = this.shadowRoot.getElementById("apply-btn");
@@ -876,6 +882,10 @@ class EvohomeZoneCard extends HTMLElement {
     var customHoursEl = this.shadowRoot.getElementById("custom-hours");
     var customMinsEl = this.shadowRoot.getElementById("custom-mins");
 
+    if (collapseHeader) collapseHeader.addEventListener("click", function (e) {
+      if (e.target.closest("button")) return;
+      self._toggleExpanded();
+    });
     if (tempUp) tempUp.addEventListener("click", function () { self._handleTempChange(0.5); });
     if (tempDown) tempDown.addEventListener("click", function () { self._handleTempChange(-0.5); });
     if (applyBtn) applyBtn.addEventListener("click", function () { self._applyOverride(); });
